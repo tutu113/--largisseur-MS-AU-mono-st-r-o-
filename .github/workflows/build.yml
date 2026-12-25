@@ -1,0 +1,23 @@
+name: Compiler le plugin AU
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurer
+        run: cmake -B build -G Xcode
+      - name: Compiler
+        run: cmake --build build --config Release
+      - name: Signer, vérifier, archiver
+        run: |
+          P="$HOME/Library/Audio/Plug-Ins/Components/Elargisseur MS.component"
+          codesign --force --deep -s - "$P"
+          killall -9 AudioComponentRegistrar || true
+          auval -v aufx Mswd Mnwd
+          ditto -c -k --keepParent "$P" ElargisseurMS-AU.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ElargisseurMS-AU
+          path: ElargisseurMS-AU.zip
